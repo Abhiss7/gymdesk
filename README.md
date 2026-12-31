@@ -4,6 +4,10 @@ Gym management app for Indian gyms: members, fee reminders on WhatsApp, receipts
 
 ![GymDesk landing page with a sample dashboard showing members, fees due and monthly income](docs/landing.png)
 
+Gym owner dashboard, shown with demo data:
+
+![Owner dashboard with member counts, fees due, six months of income, expiring plans and recent check-ins](docs/dashboard.png)
+
 ## Features
 
 **Gym owner**
