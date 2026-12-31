@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Dumbbell, X, CheckCircle2, AlertTriangle, Inbox, Download } from 'lucide-react'
+import type { Day } from './types'
+import { Dumbbell, Copy, X, CheckCircle2, AlertTriangle, Inbox, Download } from 'lucide-react'
 
 type ToastFn = (msg: string, kind?: 'ok' | 'err') => void
 const Ctx = createContext<ToastFn>(() => {})
@@ -18,6 +19,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 export const Logo = ({ name = 'GymDesk', src }: { name?: string; src?: string | null }) =>
   <span className="logo">{src ? <img src={src} alt="" /> : <span className="logo-mark"><Dumbbell size={18} /></span>}<b>{name}</b></span>
+export function CopyCode({ code, label, className }: { code: string; label: string; className: string }) {
+  const toast = useToast()
+  return <button className={className} onClick={() => navigator.clipboard.writeText(code).then(() => toast('Gym Code copied'))}>{label}: {code} <Copy size={12} /></button>
+}
 export const Spinner = () => <div className="center"><div className="spinner" aria-label="Loading" /></div>
 export const Empty = ({ text, children }: { text: string; children?: ReactNode }) =>
   <div className="empty"><Inbox size={34} /><p>{text}</p>{children}</div>
@@ -39,10 +44,12 @@ export function Counter({ value, format = (n: number) => String(n) }: { value: n
   }, [value])
   return <>{format(v)}</>
 }
+export const WeekPlan = ({ days, today }: { days: Day[]; today?: string }) => <div className="week">{days.map(d =>
+  <div className={d.day === today ? 'on' : ''} key={d.day}><b className="mono lime">{d.day.slice(0, 3)}:</b> {d.focus}<p className="muted">{d.exercises.replaceAll('\n', ', ')}</p></div>)}</div>
 export function Bars({ data, format }: { data: { label: string; value: number }[]; format: (n: number) => string }) {
   const max = Math.max(1, ...data.map(d => d.value))
   return <div className="bars">{data.map((d, i) => <div className="bar-col" key={i} title={`${d.label}: ${format(d.value)}`}>
-    <small>{d.value ? format(d.value) : ''}</small>
+    <small>{d.value >= 1e5 ? `₹${(d.value / 1e5).toFixed(2)}L` : format(d.value)}</small>
     <div className="bar-track"><div className="bar" style={{ height: `${(d.value / max) * 100}%`, animationDelay: `${i * 60}ms` }} /></div>
     <span>{d.label}</span></div>)}</div>
 }

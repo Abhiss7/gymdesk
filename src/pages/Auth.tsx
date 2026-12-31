@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { errMsg, sb } from '../lib/supabase'
 import { cleanPhone, validPhone } from '../lib/utils'
@@ -31,9 +32,8 @@ export function Login() {
     } catch (err) { toast(errMsg(err), 'err') } finally { setBusy(false) }
   }
   return <div className="narrow">
-    <Link to="/"><Logo /></Link>
+    <AuthHead on="login" />
     <form className="card" onSubmit={submit} key={tab}>
-      <h2>Welcome back</h2>
       <div className="tabs">
         <button type="button" className={tab === 'owner' ? 'on' : ''} onClick={() => setTab('owner')}>Gym Owner</button>
         <button type="button" className={tab === 'member' ? 'on' : ''} onClick={() => setTab('member')}>Member</button>
@@ -42,14 +42,20 @@ export function Login() {
         <Field label="Email"><input name="email" type="email" required autoComplete="email" /></Field>
         <Field label="Password"><input name="password" type="password" required autoComplete="current-password" /></Field>
       </> : <>
+        <p className="muted form-note">No password needed. Enter the 6-character Gym Code from your gym and your registered phone number.</p>
         <Field label="Gym Code"><input name="code" required maxLength={6} style={{ textTransform: 'uppercase' }} placeholder="ABC123" /></Field>
-        <Field label="Your phone number (+91)"><input name="phone" type="tel" inputMode="numeric" required placeholder="98765 43210" /></Field>
+        <Field label="Registered mobile number (+91)"><input name="phone" type="tel" inputMode="numeric" required placeholder="98765 43210" /></Field>
       </>}
-      <button className="btn block" disabled={busy}>{busy ? 'Please wait…' : 'Login'}</button>
+      <button className="btn block" disabled={busy}>{busy ? 'Please wait…' : tab === 'owner' ? 'Login' : 'Open Member Pass'}</button>
       <p className="muted center-text">New gym? <Link to="/signup">Start your free trial</Link></p>
     </form>
   </div>
 }
+
+const AuthHead = ({ on }: { on: 'login' | 'signup' }) => <>
+  <div className="row between auth-head"><Link className="muted row" to="/"><ArrowLeft size={16} /> Back to Home</Link><Logo /></div>
+  <div className="tabs"><Link className={on === 'login' ? 'on' : ''} to="/login">Login</Link><Link className={on === 'signup' ? 'on' : ''} to="/signup">Start Free Trial</Link></div>
+</>
 
 function GymFields({ plan }: { plan: string }) {
   return <>
@@ -88,9 +94,9 @@ export function Signup() {
     } catch (err) { toast(errMsg(err), 'err') } finally { setBusy(false) }
   }
   return <div className="narrow">
-    <Link to="/"><Logo /></Link>
+    <AuthHead on="signup" />
     <form className="card" onSubmit={submit}>
-      <h2>Start your 14-day free trial</h2>
+      <h2>Create Your Gym Desk</h2><p className="muted form-note">14-day free trial · Instant access</p>
       <GymFields plan={params.get('plan') === 'basic' ? 'basic' : 'pro'} />
       <Field label="Email"><input name="email" type="email" required autoComplete="email" /></Field>
       <Field label="Password (min 6 characters)"><input name="password" type="password" minLength={6} required autoComplete="new-password" /></Field>

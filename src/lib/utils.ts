@@ -22,7 +22,10 @@ export function addMonths(s: string, n: number) {
 }
 export type MStatus = 'active' | 'due' | 'expired'
 export const statusOf = (m: Pick<Member, 'expiry_date'>): MStatus => { const d = daysLeft(m.expiry_date); return d < 0 ? 'expired' : d <= 3 ? 'due' : 'active' }
-export const STATUS_LABEL: Record<MStatus, string> = { active: 'Active', due: 'Due Soon', expired: 'Expired' }
+export function statusText(m: Pick<Member, 'expiry_date'>) {
+  const d = daysLeft(m.expiry_date)
+  return d < 0 ? `Expired (${-d}d ago)` : d === 0 ? 'Due today' : d <= 3 ? `Due in ${d}d` : `Active (${d}d left)`
+}
 export function gymState(g: Gym): { state: Gym['status']; days: number } {
   const end = g.status === 'active' ? g.plan_ends_at : g.trial_ends_at
   const left = end ? Math.ceil((Date.parse(end) - Date.now()) / 86400000) : 0
@@ -34,6 +37,7 @@ export const cleanPhone = (p: string) => p.replace(/\D/g, '').replace(/^(91|0)(?
 export const validPhone = (p: string) => /^[6-9]\d{9}$/.test(p)
 export const waLink = (phone: string, text: string) => `https://wa.me/91${cleanPhone(phone)}?text=${encodeURIComponent(text)}`
 export const openWa = (phone: string, text: string) => window.open(waLink(phone, text), '_blank', 'noopener')
+export const remind = (gym: Gym, m: Member) => openWa(m.phone, `Hi ${m.name}, your ${PLAN_LABEL[m.plan]} membership at ${gym.gym_name} ${daysLeft(m.expiry_date) < 0 ? 'expired' : 'expires'} on ${fmtDate(m.expiry_date)}. Please renew to continue your workouts. Fee: ${inr(gym.plan_prices[m.plan])}. Thank you! 💪`)
 export function monthKeys(n: number) {
   const [y, m] = ymd().split('-').map(Number)
   return Array.from({ length: n }, (_, i) => {

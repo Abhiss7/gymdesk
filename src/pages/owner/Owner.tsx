@@ -4,7 +4,7 @@ import { LayoutDashboard, Users, Wallet, ScanLine, UserCog, Dumbbell, BarChart3,
 import { errMsg, fetchAll, must, sb } from '../../lib/supabase'
 import type { Gym } from '../../lib/types'
 import { gymState } from '../../lib/utils'
-import { InstallButton, Logo, Modal, Spinner } from '../../lib/ui'
+import { CopyCode, InstallButton, Logo, Modal, Spinner } from '../../lib/ui'
 import { OwnerCtx, type Data } from './ctx'
 import { TEMPLATES } from './templates'
 import Dashboard from './Dashboard'
@@ -14,8 +14,8 @@ import CheckIn from './CheckIn'
 import { Trainers, Workouts, Reports, Subscription, Settings } from './More'
 
 const NAV = [
-  ['/app', 'Dashboard', LayoutDashboard], ['/app/members', 'Members', Users], ['/app/fees', 'Fees', Wallet], ['/app/checkin', 'Check-in', ScanLine],
-  ['/app/trainers', 'Trainers', UserCog], ['/app/workouts', 'Workouts', Dumbbell], ['/app/reports', 'Reports', BarChart3],
+  ['/app', 'Dashboard', LayoutDashboard], ['/app/members', 'Members', Users], ['/app/fees', 'Fees', Wallet], ['/app/checkin', 'Check-in Desk', ScanLine],
+  ['/app/trainers', 'Trainers', UserCog], ['/app/workouts', 'Workout Plans', Dumbbell], ['/app/reports', 'Reports', BarChart3],
   ['/app/subscription', 'Subscription', CreditCard], ['/app/settings', 'Settings', Cog],
 ] as const
 
@@ -59,7 +59,7 @@ export default function Owner({ gym, reloadGym }: { gym: Gym; reloadGym: () => P
 
   return <OwnerCtx.Provider value={{ ...data, gym, reload, reloadGym }}>
     <div className="shell">
-      <aside className="side"><Logo /><nav>{NAV.map(link)}</nav>
+      <aside className="side"><div><Logo name={gym.gym_name} src={gym.logo_url} /><CopyCode className="code-copy" label="Code" code={gym.gym_code} /></div><nav>{NAV.map(link)}</nav>
         <InstallButton /><button className="btn ghost sm" onClick={() => sb.auth.signOut()}><LogOut size={16} /> Log out</button></aside>
       <main>
         {(state === 'expired' || state === 'suspended') && <div className="banner red">

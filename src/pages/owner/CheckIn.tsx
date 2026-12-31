@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Delete, X, CheckCircle2, XCircle, Maximize } from 'lucide-react'
+import { ArrowLeft, Delete, CheckCircle2, XCircle, Maximize } from 'lucide-react'
 import { errMsg, sb } from '../../lib/supabase'
 import type { PlanKey } from '../../lib/types'
-import { inr } from '../../lib/utils'
+import { PLAN_LABEL, inr } from '../../lib/utils'
 import { Avatar, Logo } from '../../lib/ui'
 import { useOwner } from './ctx'
 
@@ -27,29 +27,30 @@ export default function CheckIn() {
   }, [reload])
   const press = useCallback((k: string) => {
     if (res || busy) return
-    setNum(n => k === 'del' ? n.slice(0, -1) : (n + k).slice(0, 10))
+    setNum(n => k === 'clear' ? '' : k === 'del' ? n.slice(0, -1) : (n + k).slice(0, 10))
   }, [res, busy])
-  useEffect(() => { if (num.length === 10 && !busy) submit(num) }, [num]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del') }
+    const key = (e: KeyboardEvent) => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del')
+      else if (e.key === 'Enter' && num.length === 10 && !busy) { e.preventDefault(); submit(num) } }
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key)
-  }, [press])
+  }, [press, num, busy, submit])
   useEffect(() => () => clearTimeout(timer.current), [])
 
   return <div className="kiosk">
-    <header><Logo name={gym.gym_name} src={gym.logo_url} />
-      <div className="row"><button className="icon-btn" aria-label="Full screen" onClick={() => document.documentElement.requestFullscreen?.()}><Maximize size={20} /></button>
-        <button className="icon-btn" aria-label="Exit check-in" onClick={() => { document.fullscreenElement && document.exitFullscreen(); nav('/app') }}><X size={24} /></button></div></header>
+    <header><button className="btn ghost sm" onClick={() => { document.fullscreenElement && document.exitFullscreen(); nav('/app') }}><ArrowLeft size={16} /> Exit Kiosk</button>
+      <div className="row"><Logo name={gym.gym_name} src={gym.logo_url} /><button className="icon-btn" aria-label="Full screen" onClick={() => document.documentElement.requestFullscreen?.()}><Maximize size={20} /></button></div></header>
     {!res ? <div className="pad">
-      <h1>Check in</h1><p className="muted">Type your 10-digit phone number</p>
-      <div className="display">{num || <span className="muted">__________</span>}</div>
-      <div className="keys">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k, i) => k === ''
-        ? <span key={i} /> : <button key={i} onClick={() => press(k)} aria-label={k === 'del' ? 'Delete' : k}>{k === 'del' ? <Delete /> : k}</button>)}</div>
-    </div> : <div className={'result ' + (res.found && res.active ? 'green' : 'red')}>
+      <span className="eyebrow">Self check-in desk</span><h1>Enter Your Mobile Number</h1>
+      <div className="display mono"><span className="muted">+91</span> {num}</div>
+      <div className="keys">{['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'del'].map(k => <button key={k} className={k === 'clear' ? 'clear' : ''} onClick={() => press(k)} aria-label={k === 'del' ? 'Delete' : k}>{k === 'del' ? <Delete /> : k}</button>)}</div>
+      <button className="btn lg checkin-btn" disabled={num.length !== 10 || busy} onClick={() => submit(num)}>{busy ? 'Checking…' : 'Check In'}</button>
+      <p className="muted">Tap numbers or type on keyboard</p>
+    </div> : <div className={'result ' + (res.found && res.active ? 'green' : 'red')} onClick={() => { clearTimeout(timer.current); setRes(null) }}>
       {res.error ? <><XCircle size={90} /><h1>{res.error}</h1></>
         : !res.found ? <><XCircle size={90} /><h1>Number not found</h1><p>Please ask at the desk.</p></>
-          : res.active ? <><Avatar src={res.photo_url} name={res.name!} size={150} /><CheckCircle2 size={56} /><h1>Welcome {res.name}!</h1><p>{res.days_left} days left</p></>
+          : res.active ? <><Avatar src={res.photo_url} name={res.name!} size={150} /><span className="row"><CheckCircle2 size={22} /> Checked in</span><h1>Welcome {res.name}!</h1><p className="lime">{res.days_left} days left</p><small>{PLAN_LABEL[res.plan!]}</small></>
             : <><Avatar src={res.photo_url} name={res.name!} size={150} /><h1>Plan Expired</h1><p>{res.name}, please pay {inr(gym.plan_prices[res.plan!])} at the desk.</p></>}
+      <small>Tap anywhere to reset. Resets by itself in 4 seconds.</small>
     </div>}
   </div>
 }

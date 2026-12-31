@@ -27,27 +27,32 @@ const FAQ = [
 
 export default function Landing() {
   return <div className="landing">
-    <nav className="top"><Logo /><div className="row"><InstallButton /><Link className="btn ghost sm" to="/login">Login</Link></div></nav>
+    <nav className="top"><Logo /><div className="links">{[['features', 'Features'], ['how', 'How It Works'], ['pricing', 'Pricing'], ['faq', 'FAQ']].map(([id, t]) => <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t}</button>)}<Link to="/login">Login</Link></div>
+      <Link className="btn sm" to="/signup">Start Free Trial</Link></nav>
     <section className="hero">
-      <span className="pill lime">Built for Indian gyms</span>
-      <h1>Run Your Gym on <em>Autopilot</em></h1>
-      <p>Fee reminders, members and attendance — all in one app that works on your phone.</p>
-      <div className="row center-row wrap">
+      <span className="eyebrow">Built for Indian gyms · From ₹499/month · No extra hardware</span>
+      <h1>Run Your Gym <br />on Autopilot</h1>
+      <p>Members, WhatsApp fee reminders, receipts and a self check-in desk — all in one app that works on your phone or reception tablet.</p>
+      <div className="row wrap">
         <Link className="btn lg" to="/signup">Start 14-Day Free Trial <ArrowRight size={18} /></Link>
         <Link className="btn ghost lg" to="/login">Login</Link>
+        <Link className="btn ghost lg plain" to="/login?tab=member">Member Portal <ArrowRight size={16} /></Link>
+        <InstallButton />
       </div>
       <div className="mock card" aria-hidden>
+        <div className="row between mock-head"><Logo name="Sample Gym, Pune" /><span className="mono muted">Gym Code: ABC123</span></div>
         <div className="stats">
           {([['Active Members', 128], ['Fees Due Today', 6], ['Expired', 11], ['This Month', 184500]] as const).map(([l, v], i) =>
-            <div className="stat" key={l}><span>{l}</span><b><Counter value={v} format={i === 3 ? inr : String} /></b></div>)}
+            <div className="stat" key={l}><span>{l}</span><b className={'mono ' + ['', 'amber', 'red', 'lime'][i]}><Counter value={v} format={i === 3 ? inr : String} /></b></div>)}
         </div>
-        <Bars format={inr} data={['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((label, i) => ({ label, value: [92, 108, 121, 140, 158, 184][i] * 1000 }))} />
+        <div className="grid2 wide-left"><div><h3>6-Month Collection Trend</h3><Bars format={inr} data={['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((label, i) => ({ label, value: [92, 108, 121, 140, 158, 184][i] * 1000 }))} /></div>
+          <div><h3>Expiring Next 7 Days</h3>{[['Rohan', 'Today', 1000], ['Meera', 'Tomorrow', 2700], ['Arjun', 'In 2 days', 1000], ['Nisha', 'In 3 days', 5000]].map(([n, w, v]) => <div className="list-row" key={n}><div><b>{n}</b><span className="amber">{w}</span></div><span className="mono">{inr(Number(v))}</span></div>)}</div></div>
         <p className="muted center-text">Sample dashboard preview</p>
       </div>
     </section>
-    <section><h2>Everything your front desk needs</h2>
-      <div className="grid3">{FEATURES.map(([I, t, d]) => <div className="card feature" key={t}><I size={26} /><h3>{t}</h3><p className="muted">{d}</p></div>)}</div></section>
-    <section><h2>How it works</h2>
+    <section id="features"><h2>Everything your front desk needs</h2>
+      <div className="grid3">{FEATURES.map(([I, t, d], i) => <div className="card feature" key={t}><div className="row between"><span className="mono muted">0{i + 1}</span><I size={24} /></div><h3>{t}</h3><p className="muted">{d}</p></div>)}</div></section>
+    <section id="how"><h2>How it works</h2>
       <div className="grid3">{[['Sign up', 'Create your gym in one minute and get your Gym Code.'], ['Add members', 'Add photo, plan and fee. Expiry is calculated for you.'], ['Get paid on time', 'See who is due and send reminders on WhatsApp.']]
         .map(([t, d], i) => <div className="card feature" key={t}><span className="step">{i + 1}</span><h3>{t}</h3><p className="muted">{d}</p></div>)}</div></section>
     <section id="pricing"><h2>Simple pricing</h2>
@@ -63,7 +68,7 @@ export default function Landing() {
       </div></section>
     <section><h2>What gym owners can expect</h2>
       <div className="grid3">{QUOTES.map(([q, who]) => <figure className="card" key={who}><p>“{q}”</p><figcaption className="muted">{who} · sample testimonial</figcaption></figure>)}</div></section>
-    <section><h2>FAQ</h2>{FAQ.map(([q, a]) => <details className="card faq" key={q}><summary>{q}</summary><p className="muted">{a}</p></details>)}</section>
+    <section id="faq"><h2>FAQ</h2>{FAQ.map(([q, a]) => <details className="card faq" key={q}><summary>{q}</summary><p className="muted">{a}</p></details>)}</section>
     <footer><Logo /><p className="muted">© {new Date().getFullYear()} GymDesk · Made in India</p></footer>
   </div>
 }

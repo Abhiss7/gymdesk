@@ -3,12 +3,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Wallet, ArrowLeft, Camera, Receipt as ReceiptIcon } from 'lucide-react'
 import { errMsg, must, sb, uploadImage } from '../../lib/supabase'
 import type { Member, Payment, PlanKey } from '../../lib/types'
-import { PLAN_LABEL, PLAN_MONTHS, STATUS_LABEL, addMonths, cleanPhone, fmtDate, fmtTime, inr, statusOf, validPhone, ymd } from '../../lib/utils'
+import { PLAN_LABEL, PLAN_MONTHS, addMonths, cleanPhone, fmtDate, fmtTime, inr, statusOf, statusText, validPhone, ymd } from '../../lib/utils'
 import { Avatar, Empty, Field, Modal, useToast } from '../../lib/ui'
 import { useOwner } from './ctx'
 import { PayModal, Receipt } from './PayModal'
 
-export const Badge = ({ m }: { m: Member }) => <span className={'badge ' + statusOf(m)}>{STATUS_LABEL[statusOf(m)]}</span>
+export const Badge = ({ m }: { m: Member }) => <span className={'badge ' + statusOf(m)}>{statusText(m)}</span>
 
 function MemberForm({ member, onClose }: { member?: Member; onClose: () => void }) {
   const { gym, trainers, workouts, reload } = useOwner()
@@ -43,7 +43,7 @@ function MemberForm({ member, onClose }: { member?: Member; onClose: () => void 
       await reload(); toast(member ? 'Member updated' : 'Member added'); onClose()
     } catch (err) { toast(errMsg(err), 'err'); setBusy(false) }
   }
-  return <Modal title={member ? 'Edit member' : 'Add member'} onClose={onClose}>
+  return <Modal title={member ? 'Edit member' : 'Add New Member'} onClose={onClose}>
     <form onSubmit={submit}>
       <label className="upload">{file ? <Avatar src={URL.createObjectURL(file)} name="?" size={72} /> : member?.photo_url ? <Avatar src={member.photo_url} name={member.name} size={72} /> : <Camera size={28} />}
         <span>{file ? file.name : 'Add photo'}</span><input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
@@ -60,12 +60,24 @@ function MemberForm({ member, onClose }: { member?: Member; onClose: () => void 
         <Field label="Workout plan"><select name="workout_plan_id" defaultValue={member?.workout_plan_id ?? ''}><option value="">None</option>{workouts.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></Field>
       </div>
       {!member && <>
-        <label className="check"><input type="checkbox" checked={paid} onChange={e => setPaid(e.target.checked)} /> Fee paid now</label>
-        {paid && <Field label="Payment mode"><select name="mode" defaultValue="UPI"><option>Cash</option><option>UPI</option><option>Card</option></select></Field>}
+        <div className="row between paid-now"><b>Fee paid now?</b><div className="tabs"><button type="button" aria-pressed={paid} className={paid ? 'on' : ''} onClick={() => setPaid(true)}>Yes</button><button type="button" aria-pressed={!paid} className={paid ? '' : 'on'} onClick={() => setPaid(false)}>No (Due)</button></div></div>
+        {paid && <Field label="Payment mode"><select name="mode" defaultValue="UPI"><option>UPI</option><option>Cash</option><option>Card</option></select></Field>}
       </>}
       <button className="btn block" disabled={busy}>{busy ? 'Saving…' : 'Save member'}</button>
     </form>
   </Modal>
+}
+
+function DeleteMember({ m, onClose, onDone }: { m: Member; onClose: () => void; onDone: () => void }) {
+  const { reload } = useOwner(); const toast = useToast()
+  async function remove() {
+    const { error } = await sb.from('members').delete().eq('id', m.id).select().single()
+    if (error) return toast(errMsg(error), 'err')
+    onDone(); await reload(); toast('Member deleted')
+  }
+  return <Modal title="Delete member?" onClose={onClose}>
+    <p>{m.name} and their attendance will be removed. Payment records are kept for your income reports.</p>
+    <div className="row"><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn danger" onClick={remove}>Delete</button></div></Modal>
 }
 
 const FILTERS = [['all', 'All'], ['active', 'Active'], ['due', 'Due Soon'], ['expired', 'Expired']] as const
@@ -74,6 +86,7 @@ export function Members() {
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<string>('all')
+  const [modal, setModal] = useState<{ kind: 'edit' | 'delete'; m: Member } | null>(null)
   const list = members.filter(m => (filter === 'all' || statusOf(m) === filter) && (m.name.toLowerCase().includes(q.toLowerCase()) || m.phone.includes(q)))
   return <>
     <div className="page-head"><h1>Members <span className="muted">({members.length})</span></h1>
@@ -81,29 +94,28 @@ export function Members() {
     <div className="search"><Search size={18} /><input placeholder="Search name or phone" value={q} onChange={e => setQ(e.target.value)} /></div>
     <div className="chips">{FILTERS.map(([k, l]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}</div>
     {list.length === 0 ? <Empty text={members.length ? 'No member matches.' : 'No members yet. Add your first member.'} /> :
-      <div className="cards">{list.map(m => <Link className="card member-card" key={m.id} to={`/app/members/${m.id}`}>
-        <Avatar src={m.photo_url} name={m.name} size={52} />
-        <div><b>{m.name}</b><span className="muted">+91 {m.phone}</span><span className="muted">{PLAN_LABEL[m.plan]} · till {fmtDate(m.expiry_date)}</span></div>
-        <Badge m={m} /></Link>)}</div>}
+      <div className="card member-list">
+        <div className="member-row head"><span>Member</span><span>Phone</span><span>Plan & fee</span><span>Expiry</span><span>Status</span><span /></div>
+        {list.map(m => <div className="member-row" key={m.id}>
+          <Link className="row who" to={`/app/members/${m.id}`}><Avatar src={m.photo_url} name={m.name} size={38} /><div><b>{m.name}</b><span className="muted">{m.gender}{m.age ? ` · ${m.age} yrs` : ''}</span></div></Link>
+          <span className="mono">+91 {m.phone}</span><span>{PLAN_LABEL[m.plan]} · <span className="muted mono">{inr(m.fee)}</span></span><span className="mono">{fmtDate(m.expiry_date)}</span><span><Badge m={m} /></span>
+          <span className="acts"><button className="icon-btn" aria-label={`Edit ${m.name}`} onClick={() => setModal({ kind: 'edit', m })}><Pencil size={16} /></button><button className="icon-btn" aria-label={`Delete ${m.name}`} onClick={() => setModal({ kind: 'delete', m })}><Trash2 size={16} /></button></span></div>)}</div>}
+    {modal?.kind === 'edit' && <MemberForm member={modal.m} onClose={() => setModal(null)} />}
+    {modal?.kind === 'delete' && <DeleteMember m={modal.m} onClose={() => setModal(null)} onDone={() => setModal(null)} />}
     {params.get('add') && <MemberForm onClose={() => setParams({})} />}
   </>
 }
 
 export function Profile() {
   const { id } = useParams()
-  const { members, payments, attendance, trainers, workouts, reload } = useOwner()
-  const toast = useToast(); const nav = useNavigate()
+  const { members, payments, attendance, trainers, workouts } = useOwner()
+  const nav = useNavigate()
   const [modal, setModal] = useState<'edit' | 'pay' | 'delete' | null>(null)
   const [receipt, setReceipt] = useState<Payment | null>(null)
   const m = members.find(x => x.id === id)
   if (!m) return <Empty text="Member not found."><Link className="btn" to="/app/members">Back to members</Link></Empty>
   const mine = payments.filter(p => p.member_id === m.id)
   const visits = attendance.filter(a => a.member_id === m.id)
-  async function remove() {
-    const { error } = await sb.from('members').delete().eq('id', m!.id).select().single()
-    if (error) return toast(errMsg(error), 'err')
-    nav('/app/members'); await reload(); toast('Member deleted')
-  }
   return <>
     <Link to="/app/members" className="back"><ArrowLeft size={16} /> Members</Link>
     <div className="card profile"><Avatar src={m.photo_url} name={m.name} size={88} />
@@ -121,9 +133,7 @@ export function Profile() {
     </div>
     {modal === 'edit' && <MemberForm member={m} onClose={() => setModal(null)} />}
     {modal === 'pay' && <PayModal member={m} onClose={() => setModal(null)} />}
-    {modal === 'delete' && <Modal title="Delete member?" onClose={() => setModal(null)}>
-      <p>{m.name} and their attendance will be removed. Payment records are kept for your income reports.</p>
-      <div className="row"><button className="btn ghost" onClick={() => setModal(null)}>Cancel</button><button className="btn danger" onClick={remove}>Delete</button></div></Modal>}
+    {modal === 'delete' && <DeleteMember m={m} onClose={() => setModal(null)} onDone={() => nav('/app/members')} />}
     {receipt && <Receipt p={receipt} onClose={() => setReceipt(null)} />}
   </>
 }
