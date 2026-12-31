@@ -2,6 +2,8 @@
 
 Gym management app for Indian gyms: members, fee reminders on WhatsApp, receipts, and a self check-in desk. It runs on the web, installs as a PWA, and builds as an Android app.
 
+![GymDesk landing page with a sample dashboard showing members, fees due and monthly income](docs/landing.png)
+
 ## Features
 
 **Gym owner**
